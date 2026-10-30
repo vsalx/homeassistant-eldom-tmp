@@ -13,6 +13,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import (
+    DEVICE_TYPE_CONVECTOR_HEATER_IOT_ELDOM,
     DEVICE_TYPE_FLAT_BOILER_ELDOM,
     DEVICE_TYPE_FLAT_BOILER_IOT_ELDOM,
     DEVICE_TYPE_NATURELA_BOILER_ELDOM,
@@ -22,6 +23,7 @@ from .const import (
 from .coordinator import EldomCoordinator
 from .eldom_boiler import EldomBoiler, FlatEldomBoiler, FlatIoTEldomBoiler
 from .models import EldomData
+from .convector_energy import IoTConvectorEnergyCoordinator, IoTConvectorEnergySensor
 
 HEATER_STATE_ON = "On"
 HEATER_STATE_OFF = "Off"
@@ -147,7 +149,18 @@ async def async_setup_entry(
             IoTFlatBoilerChamber2TempSensor(iot_flat_boiler, eldom_data.coordinator)
         )
 
+    energy_coordinators = []
+    for heater in eldom_data.coordinator.data.get(
+        DEVICE_TYPE_CONVECTOR_HEATER_IOT_ELDOM, {}
+    ).values():
+        coordinator = IoTConvectorEnergyCoordinator(hass, eldom_data.coordinator, heater.id)
+        energy_coordinators.append(coordinator)
+        entities_to_add.append(IoTConvectorEnergySensor(coordinator, heater))
+
     async_add_entities(entities_to_add)
+    for coordinator in energy_coordinators:
+        task = hass.async_create_task(coordinator.async_refresh())
+        config_entry.async_on_unload(task.cancel)
 
 
 class EldomBoilerDayEnergyConsumptionSensor(SensorEntity, CoordinatorEntity):
@@ -938,3 +951,4 @@ class IoTFlatBoilerChamber2TempSensor(SensorEntity, CoordinatorEntity):
         )
 
         self.async_write_ha_state()
+

@@ -1,15 +1,20 @@
 {
   "domain": "eldom",
   "name": "Eldom",
-  "codeowners": ["@danielgospodinow", "@qbaware"],
+  "codeowners": [
+    "@danielgospodinow",
+    "@qbaware"
+  ],
   "config_flow": true,
   "dependencies": [],
-  "documentation": "https://github.com/qbaware/homeassistant-eldom",
+  "documentation": "https://github.com/vsalx/homeassistant-eldom-tmp",
   "homekit": {},
   "iot_class": "cloud_polling",
-  "issue_tracker": "https://github.com/qbaware/homeassistant-eldom/issues",
-  "requirements": ["pyeldom==2.1.1"],
+  "issue_tracker": "https://github.com/vsalx/homeassistant-eldom-tmp/issues",
+  "requirements": [
+    "pyeldom @ https://github.com/vsalx/pyeldom-tmp/archive/f6e0e4d92d8d2273d58f69817f82ae61ddcb8fb9.zip"
+  ],
   "ssdp": [],
-  "version": "7.4.0",
+  "version": "7.4.1.dev1",
   "zeroconf": []
 }

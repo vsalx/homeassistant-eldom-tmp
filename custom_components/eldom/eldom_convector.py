@@ -152,6 +152,12 @@ class EldomConvectorHeater:
 class IoTEldomConvectorHeater:
     """An IoT Eldom convector heater representation object."""
 
+    async def async_get_energy_statistics(self):
+        """Read dated energy records independently of climate updates."""
+        return await self._iot_eldom_client.convector_heater.energy.get_statistics(
+            self._convector_heater_device
+        )
+
     def __init__(
         self,
         device: IoTEldomConvectorHeaterDevice,
@@ -245,3 +251,4 @@ class IoTEldomConvectorHeater:
         await self._iot_eldom_client.convector_heater.set_convector_heater_temperature(
             self._convector_heater_device, int(temperature)
         )
+
