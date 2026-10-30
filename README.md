@@ -10,7 +10,7 @@
 
 This fork adds an **Estimated Daily Energy** sensor for legacy `iot.myeldom.com` convectors. It installs the matching library from an exact commit of `vsalx/pyeldom-tmp`; no manual pip install is needed. See [TrueNAS test installation and rollback](docs/test-convector-energy.md). No upstream pull requests have been opened.
 
-Energy is estimated using the legacy app's power-class conversion. Statistics are polled separately every five minutes, with 14 spaced requests and deduplication by date. The sensor is unavailable when today's record is absent or a statistics scan fails. The hourly values are available as attributes; historical records are not backfilled into Home Assistant statistics.
+Energy is estimated using the legacy app's power-class conversion. Statistics are polled separately every five minutes, with 14 spaced requests and deduplication by date. The sensor is unavailable when today's record is absent or a statistics scan fails. The hourly values are available as attributes; completed hourly records are also imported into a separate **Eldom Imported Energy** statistics source, including available past dates. It uses HA's configured timezone, deduplicates records, persists a replayable ledger, and skips ambiguous DST transition days. See the test guide for selecting this source without double counting.
 
 Connect your [Eldom](https://eldominvest.com/en/index.html) devices to Home Assistant and operate them via Eldom's Cloud APIs with [pyeldom](https://github.com/qbaware/pyeldom).
 

@@ -37,7 +37,7 @@ if len(prefixes) != 1:
     raise RuntimeError('Unexpected archive layout; no files changed')
 prefix = prefixes.pop()
 manifest = json.loads(archive.read(prefix + 'manifest.json'))
-if manifest['domain'] != 'eldom' or manifest['version'] != '7.4.1.dev1':
+if manifest['domain'] != 'eldom' or manifest['version'] != '7.4.1.dev2':
     raise RuntimeError('Unexpected test version; no files changed')
 with TemporaryDirectory(prefix='eldom-test-', dir='/config') as temporary:
     staged = Path(temporary) / 'eldom'
@@ -93,13 +93,44 @@ does not change HACS repository tracking.
 3. Compare it with the current day in the ELDOM app. Close the app while scanning
    if records appear incomplete. On the tested device, counter `103` with power
    class `2` gives **6.87 kWh**.
-4. Inspect entity attributes for the date and the 24 `hourly_energy_kwh` values.
-   Values are device hour indices P0 to P23; their timezone has not been verified.
-5. Confirm existing temperature readings and heater controls still work.
+4. Confirm Home Assistant's configured timezone is **Europe/Sofia** for a heater
+   whose app was used with Bulgarian local time. The app sets the device clock
+   and offset using the phone's local time. The importer assumes device hour
+   slots follow the timezone configured in Home Assistant; manufacturer location
+   alone is not proof. Verify the resulting hourly bars against the app.
+5. Inspect entity attributes for `imported_statistic_id`,
+   `statistics_time_zone`, `statistics_skipped_dst_dates`, and
+   `statistics_import_error`. The latter should be null.
+6. In the Energy dashboard's device consumption configuration, choose the
+   statistic named **Eldom Imported Energy** for this heater. Its ID is
+   `eldom:<device-id>_imported_energy`. It is a statistic source, not an additional
+   sensor entity. Replace the daily sensor as this device's energy source;
+   do not add both sources as separate devices for the same heater.
+7. Confirm existing temperature readings and heater controls still work.
 
-No old dates are imported into HA history. A missing current-day record appears
-as unavailable, not zero. This remains a test build: the protocol was validated
-against one device, and the full integration needs live HA testing.
+The daily sensor remains available as a gauge; its entity history is not
+rewritten. Separately, the importer feeds the device's available **completed
+hours** to Home Assistant's external long-term statistics API. The current hour
+is excluded until complete, so the imported series can lag the daily gauge.
+
+Hourly counters retain conversion precision; their displayed rounding may
+slightly differ from summing individually rounded bars in the ELDOM app.
+Existing dated values are updated, not added again. A small per-device ledger in
+HA storage preserves records after they disappear from the device, and is
+replayed safely after a restart. No missing days are fabricated as zero.
+Only days returned by the device can be recovered; this is not a complete
+historical archive of all past use.
+
+The 23- and 25-hour daylight-saving transition days are skipped because 24
+counters cannot unambiguously represent them. Skipped dates are listed in sensor
+attributes. A change to HA's timezone pauses importing rather than shifting
+already imported history. Do not change it casually after the first import.
+Recorder/storage import failures leave the daily sensor and climate polling
+operational; inspect `statistics_import_error` if the series does not appear.
+
+This remains a test build: date mapping, retries, corrections, restart replay,
+and timezone cases have automated coverage, but live Recorder and dashboard
+validation is still required.
 
 ## Roll back
 
@@ -107,4 +138,5 @@ Use the printed backup path to restore the previous `eldom` directory into
 `/config/custom_components/eldom`, then restart Home Assistant. Alternatively,
 redownload the original integration in HACS and restart. Its original manifest
 will request the original library version. Keep the existing Devices & services
-entry to retain your configuration and entity IDs.
+entry to retain your configuration and entity IDs. Previously imported external
+statistics remain in Recorder after rollback; rolling back does not erase history.

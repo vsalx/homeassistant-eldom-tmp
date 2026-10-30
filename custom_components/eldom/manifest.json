@@ -1,6 +1,9 @@
 {
   "domain": "eldom",
   "name": "Eldom",
+  "after_dependencies": [
+    "recorder"
+  ],
   "codeowners": [
     "@danielgospodinow",
     "@qbaware"
@@ -12,9 +15,9 @@
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/vsalx/homeassistant-eldom-tmp/issues",
   "requirements": [
-    "pyeldom @ https://github.com/vsalx/pyeldom-tmp/archive/f6e0e4d92d8d2273d58f69817f82ae61ddcb8fb9.zip"
+    "pyeldom @ https://github.com/vsalx/pyeldom-tmp/archive/4120d31f76f2aee361d457651cdd8483172ff498.zip"
   ],
   "ssdp": [],
-  "version": "7.4.1.dev1",
+  "version": "7.4.1.dev2",
   "zeroconf": []
 }

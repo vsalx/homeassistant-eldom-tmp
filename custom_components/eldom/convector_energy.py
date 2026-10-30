@@ -18,6 +18,7 @@ from homeassistant.helpers.update_coordinator import (
 from homeassistant.util import dt as dt_util
 
 from .const import DEVICE_TYPE_CONVECTOR_HEATER_IOT_ELDOM, DOMAIN
+from .convector_statistics import IoTConvectorStatisticsImporter
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -39,6 +40,7 @@ class IoTConvectorEnergyCoordinator(DataUpdateCoordinator):
         )
         self.climate_coordinator = climate_coordinator
         self.device_id = device_id
+        self.statistics_importer = IoTConvectorStatisticsImporter(hass, device_id)
 
     async def _async_update_data(self):
         heater = (self.climate_coordinator.data or {}).get(
@@ -47,10 +49,20 @@ class IoTConvectorEnergyCoordinator(DataUpdateCoordinator):
         if heater is None:
             raise UpdateFailed("Convector is unavailable")
         try:
-            return await heater.async_get_energy_statistics()
+            records = await heater.async_get_energy_statistics()
         except Exception as err:
             # Do not expose upstream responses, credentials, or pairing tokens.
             raise UpdateFailed("Unable to read convector energy statistics") from err
+
+        try:
+            await self.statistics_importer.async_import(records, heater.name)
+        except Exception as err:
+            # Recorder/storage failures must not disable the daily sensor or
+            # climate controls. Retry next scan without exposing credentials.
+            if self.statistics_importer.last_error is None:
+                _LOGGER.warning("Unable to import Eldom hourly energy: %s", type(err).__name__)
+            self.statistics_importer.last_error = type(err).__name__
+        return records
 
 
 class IoTConvectorEnergySensor(CoordinatorEntity, SensorEntity):
@@ -84,10 +96,12 @@ class IoTConvectorEnergySensor(CoordinatorEntity, SensorEntity):
     @property
     def extra_state_attributes(self):
         record = self.record
-        if record is None:
-            return {}
         return {
-            "date": record.date.isoformat(),
+            "date": record.date.isoformat() if record else None,
             "estimated": True,
-            "hourly_energy_kwh": list(record.hourly_energy),
+            "hourly_energy_kwh": list(record.hourly_energy) if record else [],
+            "imported_statistic_id": self.coordinator.statistics_importer.statistic_id,
+            "statistics_time_zone": self.coordinator.hass.config.time_zone,
+            "statistics_skipped_dst_dates": self.coordinator.statistics_importer.skipped_dates,
+            "statistics_import_error": self.coordinator.statistics_importer.last_error,
         }
