@@ -2,6 +2,7 @@
   "domain": "eldom",
   "name": "Eldom",
   "after_dependencies": [
+    "frontend",
     "recorder"
   ],
   "codeowners": [
@@ -9,7 +10,9 @@
     "@qbaware"
   ],
   "config_flow": true,
-  "dependencies": [],
+  "dependencies": [
+    "http"
+  ],
   "documentation": "https://github.com/vsalx/homeassistant-eldom-tmp",
   "homekit": {},
   "iot_class": "cloud_polling",
@@ -18,6 +21,6 @@
     "pyeldom @ https://github.com/vsalx/pyeldom-tmp/archive/6f08b896caf71f4e3997d520aeadcef44c0b327b.zip"
   ],
   "ssdp": [],
-  "version": "7.4.1.dev3",
+  "version": "7.4.1.dev4",
   "zeroconf": []
 }

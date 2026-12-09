@@ -28,6 +28,14 @@ Hourly consumption is already available through **Eldom Imported Energy**;
 [the test guide](docs/test-convector-energy.md#hourly-consumption-chart) now
 includes built-in HA hourly bar charts and a calendar-date selector.
 
+## Thermostat with an independent antifreeze toggle
+
+Version **7.4.1.dev4** also bundles `custom:eldom-thermostat-card`: the usual
+thermostat plus a separate antifreeze switch inside one card. Heating mode and
+protection stay independent. The frontend module loads automatically after
+updating the integration, restarting HA, and refreshing the dashboard.
+See [card configuration](docs/test-convector-energy.md#thermostat-and-independent-antifreeze-toggle-in-one-card).
+
 ## Supported devices
 
 Currently, there's primarely support for devices that are managed by the `My Eldom` app (or the `myeldom.com` website).

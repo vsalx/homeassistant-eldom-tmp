@@ -16,6 +16,7 @@ from .const import CONF_API, DOMAIN
 from .coordinator import EldomCoordinator
 from .eldom_client import EldomClientWrapper
 from .models import EldomData
+from .frontend import async_register_frontend
 
 PLATFORMS: list[Platform] = [
     Platform.BUTTON,
@@ -26,6 +27,15 @@ PLATFORMS: list[Platform] = [
 ]
 
 _LOGGER = logging.getLogger(__name__)
+
+
+async def async_setup(hass: HomeAssistant, config: dict) -> bool:
+    """Load the optional bundled dashboard card."""
+    try:
+        await async_register_frontend(hass)
+    except Exception as err:
+        _LOGGER.warning("Unable to register optional Eldom thermostat card: %s", err)
+    return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
@@ -84,3 +94,4 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     hass.data[DOMAIN].pop(entry.entry_id)
 
     return True
+

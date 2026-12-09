@@ -13,7 +13,7 @@ Python package download services is required.
 
 If HACS already tracks `vsalx/homeassistant-eldom-tmp`, open that entry, select
 **Update information**, then **Redownload** the latest `main`, and restart Home
-Assistant. The integration version should be **7.4.1.dev3**. The matching
+Assistant. The integration version should be **7.4.1.dev4**. The matching
 `pyeldom-tmp` dependency installs automatically.
 
 ## Install using the TrueNAS shell
@@ -44,7 +44,7 @@ if len(prefixes) != 1:
     raise RuntimeError('Unexpected archive layout; no files changed')
 prefix = prefixes.pop()
 manifest = json.loads(archive.read(prefix + 'manifest.json'))
-if manifest['domain'] != 'eldom' or manifest['version'] != '7.4.1.dev3':
+if manifest['domain'] != 'eldom' or manifest['version'] != '7.4.1.dev4':
     raise RuntimeError('Unexpected test version; no files changed')
 with TemporaryDirectory(prefix='eldom-test-', dir='/config') as temporary:
     staged = Path(temporary) / 'eldom'
@@ -152,7 +152,7 @@ statistics remain in Recorder after rollback; rolling back does not erase histor
 
 ## Native antifreeze switch
 
-Version `7.4.1.dev3` adds **Antifreeze Protection** to each legacy IoT convector's
+Version `7.4.1.dev4` adds **Antifreeze Protection** to each legacy IoT convector's
 entities. Add it to a dashboard or use `switch.turn_on` / `switch.turn_off` in an
 automation. This uses `GetAntifreezeMode` / `SetAntifreezeMode`, with the app's
 `Enable` field. It does not substitute a temperature setpoint or change the
@@ -220,3 +220,57 @@ are imported after that hour completes. Only dates the convector returned can
 be recovered; missing dates and ambiguous DST transition days remain gaps.
 
 Reference: https://www.home-assistant.io/dashboards/statistics-graph/
+
+
+## Thermostat and independent antifreeze toggle in one card
+
+Version **7.4.1.dev4** bundles `custom:eldom-thermostat-card`. It wraps HA's
+built-in thermostat and adds a separate antifreeze toggle in the same card.
+Off/Heat and antifreeze remain independent: all four combinations are possible.
+Toggling protection calls only the native switch entity; the card never changes
+HVAC mode, target temperature or a climate preset.
+
+1. Redownload the latest `main` of this fork in HACS and restart HA.
+2. Refresh the browser page (reload the dashboard in the companion app).
+   The module is served and registered by the integration automatically.
+3. Edit your dashboard and replace the old thermostat with a Manual card:
+
+```yaml
+type: custom:eldom-thermostat-card
+entity: climate.your_convector
+antifreeze_entity: switch.your_antifreeze_protection
+name: Convector small
+```
+
+Replace both example entity IDs with your existing climate and antifreeze
+switch entities. Do not select a different heater's switch. No extra HACS
+frontend repository or npm build is required.
+
+Optional: pass built-in thermostat options under `thermostat`, and change the
+toggle label with `antifreeze_name`:
+
+```yaml
+type: custom:eldom-thermostat-card
+entity: climate.your_convector
+antifreeze_entity: switch.your_antifreeze_protection
+name: Convector small
+antifreeze_name: Antifreeze protection
+thermostat:
+  show_current_as_primary: true
+  features:
+    - type: climate-hvac-modes
+      hvac_modes:
+        - "off"
+        - heat
+```
+
+If HA reports that the custom element does not exist after refreshing, check
+Settings > System > Logs for optional card registration errors. The served
+resource is `/eldom-static/eldom-thermostat-card.js?v=7.4.1.dev4`; it can also
+be added under dashboard Resources as a JavaScript module when configuring
+resources manually. The resource uses the integration's existing assets only.
+
+The toggle shows the device-reported switch state, disables itself when that
+state is unknown/unavailable, and displays rejected actions. HA API-stub and
+JavaScript control-logic checks cover independence and state handling. Full
+visual validation against the actual HA thermostat frontend remains pending.
