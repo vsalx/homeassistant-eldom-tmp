@@ -1,6 +1,7 @@
 """Exercise actual switch/coordinator code with minimal HA API stubs."""
 
 import importlib.util
+import asyncio
 from pathlib import Path
 import sys
 from types import ModuleType, SimpleNamespace
@@ -124,6 +125,24 @@ class AntifreezeTests(unittest.IsolatedAsyncioTestCase):
         await self.coordinator.async_refresh()
         newer.async_get_antifreeze_enabled.assert_awaited_once()
         self.assertTrue(self.switch.is_on)
+
+    async def test_climate_and_switch_share_one_polling_coordinator(self):
+        tasks = []
+        def create_task(coroutine):
+            task = asyncio.create_task(coroutine)
+            tasks.append(task)
+            return task
+        callbacks = []
+        hass = SimpleNamespace(async_create_task=create_task)
+        entry = SimpleNamespace(async_on_unload=callbacks.append)
+        data = SimpleNamespace(coordinator=self.climate, antifreeze_coordinators={})
+        first = self.module.get_antifreeze_coordinator(hass, entry, data, self.heater)
+        second = self.module.get_antifreeze_coordinator(hass, entry, data, self.heater)
+        self.assertIs(first, second)
+        self.assertEqual(len(tasks), 1)
+        self.assertEqual(len(callbacks), 1)
+        await asyncio.gather(*tasks)
+        self.heater.async_get_antifreeze_enabled.assert_awaited_once()
 
 
 if __name__ == "__main__":

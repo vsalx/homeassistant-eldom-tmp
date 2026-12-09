@@ -13,7 +13,7 @@ Python package download services is required.
 
 If HACS already tracks `vsalx/homeassistant-eldom-tmp`, open that entry, select
 **Update information**, then **Redownload** the latest `main`, and restart Home
-Assistant. The integration version should be **7.4.1.dev4**. The matching
+Assistant. The integration version should be **7.4.1.dev5**. The matching
 `pyeldom-tmp` dependency installs automatically.
 
 ## Install using the TrueNAS shell
@@ -44,7 +44,7 @@ if len(prefixes) != 1:
     raise RuntimeError('Unexpected archive layout; no files changed')
 prefix = prefixes.pop()
 manifest = json.loads(archive.read(prefix + 'manifest.json'))
-if manifest['domain'] != 'eldom' or manifest['version'] != '7.4.1.dev4':
+if manifest['domain'] != 'eldom' or manifest['version'] != '7.4.1.dev5':
     raise RuntimeError('Unexpected test version; no files changed')
 with TemporaryDirectory(prefix='eldom-test-', dir='/config') as temporary:
     staged = Path(temporary) / 'eldom'
@@ -221,6 +221,43 @@ be recovered; missing dates and ambiguous DST transition days remain gaps.
 
 Reference: https://www.home-assistant.io/dashboards/statistics-graph/
 
+
+## Standard thermostat card: native antifreeze dropdown (recommended)
+
+Version **7.4.1.dev5** exposes the native antifreeze setting as climate presets
+**Antifreeze off** and **Antifreeze on**. HA's standard thermostat can display
+these through its existing **Features > Preset modes** dropdown. This does not
+require the custom card or any dashboard JavaScript resource.
+
+The preset represents only the independent protection setting. Selecting either
+choice leaves Off/Heat and the target temperature unchanged. The separate
+antifreeze switch remains available; both controls share one readback/polling
+coordinator so changes via the switch or official app update the dropdown too.
+A failed protection read reports an unknown preset without disabling climate.
+
+1. In HACS, update/redownload the latest `main` of this fork; restart HA.
+2. Edit the existing **Thermostat** card.
+3. Under **Features**, select **Add feature > Preset modes**, with style
+   **Dropdown**. Keep the existing HVAC modes feature for Off/Heat.
+
+Equivalent native-card YAML (replace the example climate entity):
+
+```yaml
+type: thermostat
+entity: climate.your_convector
+name: Convector small
+features:
+  - type: climate-hvac-modes
+    hvac_modes:
+      - "off"
+      - heat
+  - type: climate-preset-modes
+    style: dropdown
+```
+
+If you previously tried `custom:eldom-thermostat-card`, change `type` back to
+`thermostat` and remove `antifreeze_entity`; it is not needed for this native
+feature. The optional custom card remains available for a literal toggle.
 
 ## Thermostat and independent antifreeze toggle in one card
 

@@ -1,6 +1,6 @@
 """The Eldom integration models."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from .coordinator import EldomCoordinator
 
@@ -10,3 +10,5 @@ class EldomData:
     """Data for the Eldom integration."""
 
     coordinator: EldomCoordinator
+    antifreeze_coordinators: dict = field(default_factory=dict)
+

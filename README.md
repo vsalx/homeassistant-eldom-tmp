@@ -20,6 +20,14 @@ Connect your [Eldom](https://eldominvest.com/en/index.html) devices to Home Assi
 
 ---
 
+## Standard thermostat antifreeze dropdown
+
+Version **7.4.1.dev5** adds **Antifreeze on / Antifreeze off** to the built-in
+Thermostat card through **Features > Preset modes > Dropdown**. Protection stays
+independent of Off/Heat and target temperature. The dropdown shares state with
+the native antifreeze switch and reflects official app changes. No custom card
+or dashboard resource is needed. See [native-card setup](docs/test-convector-energy.md#standard-thermostat-card-native-antifreeze-dropdown-recommended).
+
 ## Native antifreeze and hourly charts
 
 Test version **7.4.1.dev3** adds a native **Antifreeze Protection** switch for

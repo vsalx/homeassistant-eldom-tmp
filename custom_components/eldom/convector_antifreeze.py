@@ -18,6 +18,19 @@ from .const import DEVICE_TYPE_CONVECTOR_HEATER_IOT_ELDOM, DOMAIN
 _LOGGER = logging.getLogger(__name__)
 
 
+def get_antifreeze_coordinator(hass, entry, eldom_data, heater):
+    """Share one polling/readback source between climate presets and switch."""
+    coordinator = eldom_data.antifreeze_coordinators.get(heater.id)
+    if coordinator is None:
+        coordinator = IoTConvectorAntifreezeCoordinator(
+            hass, eldom_data.coordinator, heater.id
+        )
+        eldom_data.antifreeze_coordinators[heater.id] = coordinator
+        task = hass.async_create_task(coordinator.async_refresh())
+        entry.async_on_unload(task.cancel)
+    return coordinator
+
+
 class IoTConvectorAntifreezeCoordinator(DataUpdateCoordinator):
     """An unavailable setting must not interrupt climate or energy polling."""
 

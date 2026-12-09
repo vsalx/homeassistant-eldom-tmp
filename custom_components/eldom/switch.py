@@ -20,8 +20,8 @@ from .coordinator import EldomCoordinator
 from .eldom_boiler import EldomBoiler
 from .models import EldomData
 from .convector_antifreeze import (
-    IoTConvectorAntifreezeCoordinator,
     IoTConvectorAntifreezeSwitch,
+    get_antifreeze_coordinator,
 )
 
 SWITCH_NAME = "Powerful"
@@ -64,12 +64,8 @@ async def async_setup_entry(
     for heater in eldom_data.coordinator.data.get(
         DEVICE_TYPE_CONVECTOR_HEATER_IOT_ELDOM, {}
     ).values():
-        coordinator = IoTConvectorAntifreezeCoordinator(
-            hass, eldom_data.coordinator, heater.id
-        )
+        coordinator = get_antifreeze_coordinator(hass, config_entry, eldom_data, heater)
         async_add_entities([IoTConvectorAntifreezeSwitch(coordinator, heater)])
-        task = hass.async_create_task(coordinator.async_refresh())
-        config_entry.async_on_unload(task.cancel)
 
 
 class EldomBoilerPowerfulModeSwitch(SwitchEntity, CoordinatorEntity):

@@ -26,6 +26,10 @@ from .const import (
 from .coordinator import EldomCoordinator
 from .eldom_convector import EldomConvectorHeater, IoTEldomConvectorHeater
 from .models import EldomData
+from .convector_antifreeze import get_antifreeze_coordinator
+
+PRESET_ANTIFREEZE_OFF = "Antifreeze off"
+PRESET_ANTIFREEZE_ON = "Antifreeze on"
 
 SUPPORT_FLAGS_CLIMATE = (
     ClimateEntityFeature.TARGET_TEMPERATURE
@@ -55,7 +59,11 @@ async def async_setup_entry(
     )
 
     async_add_entities(
-        IoTEldomConvectorHeaterEntity(convector_heater, eldom_data.coordinator)
+        IoTEldomConvectorHeaterEntity(
+            convector_heater,
+            eldom_data.coordinator,
+            get_antifreeze_coordinator(hass, entry, eldom_data, convector_heater),
+        )
         for convector_heater in eldom_data.coordinator.data.get(
             DEVICE_TYPE_CONVECTOR_HEATER_IOT_ELDOM
         ).values()
@@ -192,12 +200,43 @@ class IoTEldomConvectorHeaterEntity(ClimateEntity, CoordinatorEntity):
     """
 
     def __init__(
-        self, convector_heater: IoTEldomConvectorHeater, coordinator: EldomCoordinator
+        self, convector_heater: IoTEldomConvectorHeater, coordinator: EldomCoordinator,
+        antifreeze_coordinator,
     ) -> None:
         """Initialize an Eldom convector heater."""
         super().__init__(coordinator)
 
         self._convector_heater = convector_heater
+        self._antifreeze_coordinator = antifreeze_coordinator
+
+    async def async_added_to_hass(self) -> None:
+        """Update the native preset when protection changes via switch or app."""
+        await super().async_added_to_hass()
+        self.async_on_remove(
+            self._antifreeze_coordinator.async_add_listener(self.async_write_ha_state)
+        )
+
+    @property
+    def preset_modes(self) -> list[str]:
+        """Independent antifreeze choices for the built-in card's Features UI."""
+        return [PRESET_ANTIFREEZE_OFF, PRESET_ANTIFREEZE_ON]
+
+    @property
+    def preset_mode(self) -> str | None:
+        """Read protection without conflating it with Off/Heat or setpoint."""
+        coordinator = self._antifreeze_coordinator
+        if not coordinator.last_update_success or coordinator.data is None:
+            return None
+        return PRESET_ANTIFREEZE_ON if coordinator.data else PRESET_ANTIFREEZE_OFF
+
+    async def async_set_preset_mode(self, preset_mode: str) -> None:
+        """Change only native protection; HVAC mode and temperature are untouched."""
+        if preset_mode not in self.preset_modes:
+            raise HomeAssistantError("Unsupported antifreeze preset")
+        await self._antifreeze_coordinator.async_set_enabled(
+            preset_mode == PRESET_ANTIFREEZE_ON
+        )
+        self.async_write_ha_state()
 
     @property
     def device_info(self) -> DeviceInfo:
@@ -222,7 +261,7 @@ class IoTEldomConvectorHeaterEntity(ClimateEntity, CoordinatorEntity):
     @property
     def supported_features(self) -> ClimateEntityFeature:
         """Return the list of supported features."""
-        return SUPPORT_FLAGS_CLIMATE
+        return SUPPORT_FLAGS_CLIMATE | ClimateEntityFeature.PRESET_MODE
 
     @property
     def temperature_unit(self) -> str:
@@ -296,3 +335,4 @@ class IoTEldomConvectorHeaterEntity(ClimateEntity, CoordinatorEntity):
         ).get(self._convector_heater.id)
 
         self.async_write_ha_state()
+
