@@ -152,6 +152,18 @@ class EldomConvectorHeater:
 class IoTEldomConvectorHeater:
     """An IoT Eldom convector heater representation object."""
 
+    async def async_get_antifreeze_enabled(self):
+        """Read the native antifreeze protection setting."""
+        return await self._iot_eldom_client.convector_heater.antifreeze.get_enabled(
+            self._convector_heater_device
+        )
+
+    async def async_set_antifreeze_enabled(self, enabled: bool):
+        """Set native protection without changing the heating mode or setpoint."""
+        await self._iot_eldom_client.convector_heater.antifreeze.set_enabled(
+            self._convector_heater_device, enabled
+        )
+
     async def async_get_energy_statistics(self):
         """Read dated energy records independently of climate updates."""
         return await self._iot_eldom_client.convector_heater.energy.get_statistics(
@@ -251,4 +263,5 @@ class IoTEldomConvectorHeater:
         await self._iot_eldom_client.convector_heater.set_convector_heater_temperature(
             self._convector_heater_device, int(temperature)
         )
+
 

@@ -10,6 +10,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import (
+    DEVICE_TYPE_CONVECTOR_HEATER_IOT_ELDOM,
     DEVICE_TYPE_FLAT_BOILER_ELDOM,
     DEVICE_TYPE_NATURELA_BOILER_ELDOM,
     DEVICE_TYPE_SMART_BOILER_ELDOM,
@@ -18,6 +19,10 @@ from .const import (
 from .coordinator import EldomCoordinator
 from .eldom_boiler import EldomBoiler
 from .models import EldomData
+from .convector_antifreeze import (
+    IoTConvectorAntifreezeCoordinator,
+    IoTConvectorAntifreezeSwitch,
+)
 
 SWITCH_NAME = "Powerful"
 
@@ -53,6 +58,18 @@ async def async_setup_entry(
             DEVICE_TYPE_NATURELA_BOILER_ELDOM, []
         ).values()
     )
+
+    # Poll the configured option independently of status/energy, so unsupported
+    # settings or API errors cannot prevent the rest of the device loading.
+    for heater in eldom_data.coordinator.data.get(
+        DEVICE_TYPE_CONVECTOR_HEATER_IOT_ELDOM, {}
+    ).values():
+        coordinator = IoTConvectorAntifreezeCoordinator(
+            hass, eldom_data.coordinator, heater.id
+        )
+        async_add_entities([IoTConvectorAntifreezeSwitch(coordinator, heater)])
+        task = hass.async_create_task(coordinator.async_refresh())
+        config_entry.async_on_unload(task.cancel)
 
 
 class EldomBoilerPowerfulModeSwitch(SwitchEntity, CoordinatorEntity):
@@ -116,3 +133,4 @@ class EldomBoilerPowerfulModeSwitch(SwitchEntity, CoordinatorEntity):
         )
 
         self.async_write_ha_state()
+

@@ -20,6 +20,14 @@ Connect your [Eldom](https://eldominvest.com/en/index.html) devices to Home Assi
 
 ---
 
+## Native antifreeze and hourly charts
+
+Test version **7.4.1.dev3** adds a native **Antifreeze Protection** switch for
+`iot.myeldom.com` convectors, with independent polling and device readback.
+Hourly consumption is already available through **Eldom Imported Energy**;
+[the test guide](docs/test-convector-energy.md#hourly-consumption-chart) now
+includes built-in HA hourly bar charts and a calendar-date selector.
+
 ## Supported devices
 
 Currently, there's primarely support for devices that are managed by the `My Eldom` app (or the `myeldom.com` website).
@@ -192,4 +200,5 @@ If you find the default card boring, you can try out this custom one.
 ## Community
 
 For additional questions, you can head over to our [Discord channel](https://discord.gg/4sRmgb9Vph).
+
 

@@ -9,6 +9,13 @@ Home Assistant installs that dependency on startup. No Git executable or manual
 pip installation is required in the container. Internet access to GitHub and
 Python package download services is required.
 
+## Update through HACS
+
+If HACS already tracks `vsalx/homeassistant-eldom-tmp`, open that entry, select
+**Update information**, then **Redownload** the latest `main`, and restart Home
+Assistant. The integration version should be **7.4.1.dev3**. The matching
+`pyeldom-tmp` dependency installs automatically.
+
 ## Install using the TrueNAS shell
 
 The following downloads this fork's `main`, validates the Python syntax, and
@@ -37,7 +44,7 @@ if len(prefixes) != 1:
     raise RuntimeError('Unexpected archive layout; no files changed')
 prefix = prefixes.pop()
 manifest = json.loads(archive.read(prefix + 'manifest.json'))
-if manifest['domain'] != 'eldom' or manifest['version'] != '7.4.1.dev2':
+if manifest['domain'] != 'eldom' or manifest['version'] != '7.4.1.dev3':
     raise RuntimeError('Unexpected test version; no files changed')
 with TemporaryDirectory(prefix='eldom-test-', dir='/config') as temporary:
     staged = Path(temporary) / 'eldom'
@@ -140,3 +147,76 @@ redownload the original integration in HACS and restart. Its original manifest
 will request the original library version. Keep the existing Devices & services
 entry to retain your configuration and entity IDs. Previously imported external
 statistics remain in Recorder after rollback; rolling back does not erase history.
+
+
+
+## Native antifreeze switch
+
+Version `7.4.1.dev3` adds **Antifreeze Protection** to each legacy IoT convector's
+entities. Add it to a dashboard or use `switch.turn_on` / `switch.turn_off` in an
+automation. This uses `GetAntifreezeMode` / `SetAntifreezeMode`, with the app's
+`Enable` field. It does not substitute a temperature setpoint or change the
+convector's operating mode. It is the protection setting, not a sensor indicating
+that frost protection is actively heating right now.
+
+The setting is read every 30 seconds and read back immediately after a change.
+If the device rejects a request, HA reports an action error. A read failure marks
+only this switch unavailable; energy and climate controls continue separately.
+
+The request format was recovered from the saved ELDOM Android 3.3.3 app. Tests
+cover both values, checksums, rejected responses and HA switch behavior with
+mocked APIs. Live on-device verification of this new option is still required:
+after an update, compare the switch with the official app, change it in HA, and
+check the app reflects the change.
+
+## Hourly consumption chart
+
+The fork already imports completed hour slots P0 through P23 into the external
+**Eldom Imported Energy** statistics source. A daily gauge or an ordinary History
+Graph does not automatically display these hourly bars.
+
+In Developer Tools > States, open **Estimated Daily Energy** and copy its
+`imported_statistic_id` attribute. Then open a dashboard > Edit > Add card >
+Manual, and paste the following, replacing the full example ID with that value:
+
+```yaml
+type: statistics-graph
+title: Convector consumption by hour
+chart_type: bar
+period: hour
+days_to_show: 1
+stat_types:
+  - change
+entities:
+  - eldom:your_device_id_imported_energy
+```
+
+This shows one bar per completed hour over the last day, in kWh. Use `change`,
+not `sum`, because the imported `sum` is a running meter total. To inspect the
+last seven days at hourly resolution, change `days_to_show` to `7`. For daily
+bars over a month, use `period: day` and `days_to_show: 30`.
+
+For calendar-date selection like the Energy dashboard, use this optional stack:
+
+```yaml
+type: vertical-stack
+cards:
+  - type: energy-date-selection
+  - type: statistics-graph
+    title: Convector hourly consumption
+    energy_date_selection: true
+    period: hour
+    chart_type: bar
+    stat_types:
+      - change
+    entities:
+      - eldom:your_device_id_imported_energy
+```
+
+These are built-in HA cards; no extra frontend plugin is required. An external
+statistics ID contains a colon (`eldom:...`), not `sensor.`. Do not select the
+daily gauge's entity ID for the imported historical chart. Current-hour values
+are imported after that hour completes. Only dates the convector returned can
+be recovered; missing dates and ambiguous DST transition days remain gaps.
+
+Reference: https://www.home-assistant.io/dashboards/statistics-graph/
