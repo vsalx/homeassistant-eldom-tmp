@@ -337,3 +337,18 @@ After updating to 7.4.1.dev6 and restarting HA:
 
 Do not confuse Open Window Mode (configured policy) with the heater's active
 open-window status indication. No weekly schedules are created or changed.
+
+
+## Stock thermostat: independent window dropdown (7.4.1.dev7)
+
+Use the stock `thermostat` card. Keep its Preset modes dropdown for antifreeze
+and add **Features > Add feature > Fan modes > Dropdown**. The second feature
+shows Window off / Window on / Window smart. The fan-mode API is a compatibility
+interface for the native window policy; the UI's fixed fan icon and editor
+name remain. No custom card or frontend modifications are required.
+
+Check all three window policies with heating off/on and antifreeze off/on.
+Window changes must not change antifreeze, target temperature or heating mode.
+Verify that app changes and changes through the separate window select reach
+the dropdown within 30 seconds. On failed window polling its value is unknown;
+antifreeze and climate remain usable. Verify both listeners unload cleanly.

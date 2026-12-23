@@ -21,6 +21,6 @@
     "pyeldom @ https://github.com/vsalx/pyeldom-tmp/archive/4182f70ba80458e7aa9dc762819a4ece5a2fa63f.zip"
   ],
   "ssdp": [],
-  "version": "7.4.1.dev6",
+  "version": "7.4.1.dev7",
   "zeroconf": []
 }

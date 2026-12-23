@@ -243,13 +243,31 @@ antifreeze_entity: switch.your_antifreeze_protection
 window_entity: select.your_open_window_mode
 ```
 
-The card is loaded automatically. Refresh the browser after updating and
-restarting HA. The standard thermostat has one preset selector, already used
-for antifreeze; a second independent preset selector cannot be added through
-the climate API. The bundled card adds the window dropdown beneath it. For
-stock cards, put the standard thermostat and an Entities card containing the
-window select in a vertical stack. Child Lock, Sleep Mode and Delayed Start
-are available on the device page and in Entities cards or automations.
+The custom card is optional. Since **7.4.1.dev7**, the standard thermostat
+can display antifreeze and window policy as two independent dropdowns:
+
+```yaml
+type: thermostat
+entity: climate.your_convector
+features:
+  - type: climate-hvac-modes
+  - type: climate-preset-modes
+    style: dropdown
+  - type: climate-fan-modes
+    style: dropdown
+```
+
+In the visual editor, add **Preset modes** for antifreeze and **Fan modes**
+for window detection, both with Dropdown style. The visible window options
+are **Window off**, **Window on**, and **Window smart**. This reuses HA's fan
+mode control solely as a compatibility interface for native window detection;
+it does not control a fan. HA's editor, service names, more-info labels and
+fixed fan icon still use fan terminology. There is no supported per-feature
+name/icon override in the stock card. Existing antifreeze controls and the
+separate window select stay synchronized through shared coordinators.
+
+Child Lock, Sleep Mode and Delayed Start remain separate device controls.
+Update through HACS, restart HA, then refresh your browser.
 
 Temperature changes now preserve existing parameters, including child lock,
 instead of sending default values. Sleep and delayed start status also map

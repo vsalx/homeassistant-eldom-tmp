@@ -27,9 +27,14 @@ from .coordinator import EldomCoordinator
 from .eldom_convector import EldomConvectorHeater, IoTEldomConvectorHeater
 from .models import EldomData
 from .convector_antifreeze import get_antifreeze_coordinator
+from .convector_settings import settings_coordinator
 
 PRESET_ANTIFREEZE_OFF = "Antifreeze off"
 PRESET_ANTIFREEZE_ON = "Antifreeze on"
+
+# The stock thermostat has independent preset and fan-mode dropdowns.
+# Use explicit labels so the reused fan-mode control identifies window policy.
+WINDOW_MODES = {"Window off": "off", "Window on": "on", "Window smart": "smart"}
 
 SUPPORT_FLAGS_CLIMATE = (
     ClimateEntityFeature.TARGET_TEMPERATURE
@@ -63,6 +68,7 @@ async def async_setup_entry(
             convector_heater,
             eldom_data.coordinator,
             get_antifreeze_coordinator(hass, entry, eldom_data, convector_heater),
+            settings_coordinator(hass, entry, eldom_data, convector_heater, "window"),
         )
         for convector_heater in eldom_data.coordinator.data.get(
             DEVICE_TYPE_CONVECTOR_HEATER_IOT_ELDOM
@@ -201,13 +207,14 @@ class IoTEldomConvectorHeaterEntity(ClimateEntity, CoordinatorEntity):
 
     def __init__(
         self, convector_heater: IoTEldomConvectorHeater, coordinator: EldomCoordinator,
-        antifreeze_coordinator,
+        antifreeze_coordinator, window_coordinator=None,
     ) -> None:
         """Initialize an Eldom convector heater."""
         super().__init__(coordinator)
 
         self._convector_heater = convector_heater
         self._antifreeze_coordinator = antifreeze_coordinator
+        self._window_coordinator = window_coordinator
 
     async def async_added_to_hass(self) -> None:
         """Update the native preset when protection changes via switch or app."""
@@ -215,6 +222,31 @@ class IoTEldomConvectorHeaterEntity(ClimateEntity, CoordinatorEntity):
         self.async_on_remove(
             self._antifreeze_coordinator.async_add_listener(self.async_write_ha_state)
         )
+
+        if self._window_coordinator is not None:
+            self.async_on_remove(
+                self._window_coordinator.async_add_listener(self.async_write_ha_state)
+            )
+
+    @property
+    def fan_modes(self) -> list[str]:
+        """Window policy choices exposed through the stock fan-mode dropdown."""
+        return list(WINDOW_MODES) if self._window_coordinator is not None else []
+
+    @property
+    def fan_mode(self) -> str | None:
+        coordinator = self._window_coordinator
+        if coordinator is None or not coordinator.last_update_success:
+            return None
+        return next((label for label, value in WINDOW_MODES.items()
+                     if value == coordinator.data), None)
+
+    async def async_set_fan_mode(self, fan_mode: str) -> None:
+        """Route this compatibility control only to native window detection."""
+        if self._window_coordinator is None or fan_mode not in WINDOW_MODES:
+            raise HomeAssistantError("Unsupported window mode")
+        await self._window_coordinator.set_value(WINDOW_MODES[fan_mode])
+        self.async_write_ha_state()
 
     @property
     def preset_modes(self) -> list[str]:
@@ -261,7 +293,10 @@ class IoTEldomConvectorHeaterEntity(ClimateEntity, CoordinatorEntity):
     @property
     def supported_features(self) -> ClimateEntityFeature:
         """Return the list of supported features."""
-        return SUPPORT_FLAGS_CLIMATE | ClimateEntityFeature.PRESET_MODE
+        features = SUPPORT_FLAGS_CLIMATE | ClimateEntityFeature.PRESET_MODE
+        if self._window_coordinator is not None:
+            features |= ClimateEntityFeature.FAN_MODE
+        return features
 
     @property
     def temperature_unit(self) -> str:
