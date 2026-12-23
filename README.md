@@ -20,13 +20,55 @@ Connect your [Eldom](https://eldominvest.com/en/index.html) devices to Home Assi
 
 ---
 
-## Standard thermostat antifreeze dropdown
+## Standard thermostat: antifreeze and open-window dropdowns
 
-Version **7.4.1.dev5** adds **Antifreeze on / Antifreeze off** to the built-in
-Thermostat card through **Features > Preset modes > Dropdown**. Protection stays
-independent of Off/Heat and target temperature. The dropdown shares state with
-the native antifreeze switch and reflects official app changes. No custom card
-or dashboard resource is needed. See [native-card setup](docs/test-convector-energy.md#standard-thermostat-card-native-antifreeze-dropdown-recommended).
+For legacy `iot.myeldom.com` convectors, **7.4.1.dev7 or newer** supports
+both controls on the **standard Home Assistant Thermostat card**. No custom
+card or dashboard resource is required.
+
+After updating through HACS, restart Home Assistant and refresh your browser.
+Edit your existing Thermostat card, open **Features**, and configure:
+
+| Feature to add in HA | Style | What it controls | Dropdown options |
+| --- | --- | --- | --- |
+| Preset modes | Dropdown | Antifreeze protection | Antifreeze off / Antifreeze on |
+| Fan modes | Dropdown | Open-window detection policy | Window off / Window on / Window smart |
+
+**Why does window detection appear under Fan modes?** The integration reuses
+HA's separate fan-mode control so window detection and antifreeze can each
+have their own dropdown. For these convectors, this control changes only
+the native open-window setting; it does not operate a fan.
+
+The dashboard options identify the window setting explicitly, but the
+feature editor still calls it **Fan modes** and HA displays a **fan icon**.
+The more-info dialog and automation/service interfaces may also use fan
+terminology (`fan_mode` / `climate.set_fan_mode`). The stock card does not
+provide a per-feature name or icon override. When using that service, choose
+`Window off`, `Window on`, or `Window smart`; these map to the native
+window modes `off`, `on`, and `smart`.
+
+Both dropdowns are independent of each other, Off/Heat, and target temperature.
+The separate antifreeze switch and Open Window Mode select remain available
+and synchronized. Changes made in the official app are polled every 30
+seconds. Open Window Mode is the configured detection policy, not an
+indication that a window is currently open. Child Lock, Sleep Mode and
+Delayed Start remain separate device controls; they are not added to this card.
+
+Alternatively, replace the example climate entity ID in this YAML:
+
+```yaml
+type: thermostat
+entity: climate.your_convector
+features:
+  - type: climate-hvac-modes
+  - type: climate-preset-modes
+    style: dropdown
+  - type: climate-fan-modes
+    style: dropdown
+```
+
+See the [live verification guide](docs/test-convector-energy.md#stock-thermostat-independent-window-dropdown-741dev7)
+for device checks.
 
 ## Native antifreeze and hourly charts
 
@@ -233,8 +275,9 @@ Its state is unknown when no delayed start is active. Cancel it with the
 climate entity's **Turn off** action, as the official app does. Scheduling is
 immediate when the time is submitted. The weekly programmer is unchanged.
 
-To show window detection and antifreeze independently inside one thermostat,
-use the bundled card and substitute your actual entity IDs:
+For both dropdowns on the standard thermostat, follow
+[Standard thermostat: antifreeze and open-window dropdowns](#standard-thermostat-antifreeze-and-open-window-dropdowns).
+The bundled custom card is an optional alternative:
 
 ```yaml
 type: custom:eldom-thermostat-card
@@ -242,32 +285,6 @@ entity: climate.your_convector
 antifreeze_entity: switch.your_antifreeze_protection
 window_entity: select.your_open_window_mode
 ```
-
-The custom card is optional. Since **7.4.1.dev7**, the standard thermostat
-can display antifreeze and window policy as two independent dropdowns:
-
-```yaml
-type: thermostat
-entity: climate.your_convector
-features:
-  - type: climate-hvac-modes
-  - type: climate-preset-modes
-    style: dropdown
-  - type: climate-fan-modes
-    style: dropdown
-```
-
-In the visual editor, add **Preset modes** for antifreeze and **Fan modes**
-for window detection, both with Dropdown style. The visible window options
-are **Window off**, **Window on**, and **Window smart**. This reuses HA's fan
-mode control solely as a compatibility interface for native window detection;
-it does not control a fan. HA's editor, service names, more-info labels and
-fixed fan icon still use fan terminology. There is no supported per-feature
-name/icon override in the stock card. Existing antifreeze controls and the
-separate window select stay synchronized through shared coordinators.
-
-Child Lock, Sleep Mode and Delayed Start remain separate device controls.
-Update through HACS, restart HA, then refresh your browser.
 
 Temperature changes now preserve existing parameters, including child lock,
 instead of sending default values. Sleep and delayed start status also map
