@@ -20,6 +20,7 @@ from .frontend import async_register_frontend
 
 PLATFORMS: list[Platform] = [
     Platform.BUTTON,
+    Platform.BINARY_SENSOR,
     Platform.CLIMATE,
     Platform.SENSOR,
     Platform.SELECT,

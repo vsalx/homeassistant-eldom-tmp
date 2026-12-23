@@ -271,6 +271,11 @@ class IoTEldomConvectorHeaterEntity(ClimateEntity, CoordinatorEntity):
         self.async_write_ha_state()
 
     @property
+    def available(self) -> bool:
+        """Return False if the heater is offline."""
+        return super().available and self._convector_heater.available
+
+    @property
     def device_info(self) -> DeviceInfo:
         """Return device information about this convector heater."""
         return DeviceInfo(

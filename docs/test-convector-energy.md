@@ -352,3 +352,26 @@ Window changes must not change antifreeze, target temperature or heating mode.
 Verify that app changes and changes through the separate window select reach
 the dropdown within 30 seconds. On failed window polling its value is unknown;
 antifreeze and climate remain usable. Verify both listeners unload cleanly.
+
+
+## Verify new tariff counters and recent consumption
+
+After redownloading 7.5.0.dev1 and restarting Home Assistant, open the IoT
+convector's device page. Wait for at least two regular status polls. Note the
+Day and Night Energy Consumption readings, then observe Recent Energy
+Consumption during a period of known heating and a period of no heating.
+The counters may be batched; compare a longer interval as well.
+
+For a 2 kW heater heating continuously for 10 minutes, the sum of both energy
+sensor increases should be approximately 0.333 kWh if the assumed Wh unit is
+correct. Compare with a suitable independent power meter or actual known
+continuous heating. If the measured increment differs, do not rely on the
+new energy or power values; report the counter changes and elapsed time.
+Enable the disabled Estimated Average Power entity only to test after this
+check. If you have an existing imported hourly energy source, leave it
+configured to avoid duplicate accounting. No direct relay state is inferred.
+
+An offline heater should become unavailable independently while other
+heaters remain usable, then recover automatically when it reconnects.
+After reconnecting allow another valid status interval before expecting an
+activity or average power reading.

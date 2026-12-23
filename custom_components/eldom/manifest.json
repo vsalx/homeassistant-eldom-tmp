@@ -18,9 +18,9 @@
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/vsalx/homeassistant-eldom-tmp/issues",
   "requirements": [
-    "pyeldom @ https://github.com/vsalx/pyeldom-tmp/archive/4182f70ba80458e7aa9dc762819a4ece5a2fa63f.zip"
+    "pyeldom @ https://github.com/vsalx/pyeldom-tmp/archive/2d964639ff5ed2adaecfd3bd6aac3ca1db9bfc64.zip"
   ],
   "ssdp": [],
-  "version": "7.4.1.dev7",
+  "version": "7.5.0.dev1",
   "zeroconf": []
 }

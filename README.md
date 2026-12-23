@@ -20,6 +20,41 @@ Connect your [Eldom](https://eldominvest.com/en/index.html) devices to Home Assi
 
 ---
 
+## IoT energy counters and recent power (7.5.0.dev1)
+
+Includes upstream 7.5.0 and pyeldom 2.2.0 changes: independent offline-device
+handling and support for encrypted API replies, plus day/night energy counters.
+All existing thermostat controls and imported hourly statistics are retained.
+
+For legacy IoT convectors, open the device page under Settings > Devices &
+services > Eldom:
+
+| Entity | Meaning |
+| --- | --- |
+| Day Energy Consumption | Cumulative day tariff counter (assumed Wh, displayed as kWh) |
+| Night Energy Consumption | Cumulative night tariff counter (assumed Wh, displayed as kWh) |
+| Recent Energy Consumption | On if either counter increased over the last valid status interval; Off if neither changed |
+| Estimated Average Power | Average watts over the last valid status interval, assuming Wh; disabled by default until calibrated |
+
+The last two use consecutive normal status polls (about 30 seconds apart),
+without additional API requests. Recent consumption is not a live relay
+indicator: counters may update in batches, so Off means no reported increment,
+not necessarily that the element is idle. Power and activity are unavailable
+until two valid samples are received; resets, detected stale replies, outages
+and long sampling gaps are excluded. The official status example has no
+instantaneous wattage or relay field.
+
+**The counter unit is unverified upstream.** To check it, compare the sum of
+both new energy sensor increases against measured energy during a known test.
+For example, a 2 kW heater heating continuously for 10 minutes should add
+about 0.333 kWh (333 Wh). Once verified, enable Estimated Average Power from
+the device's entity list. It calculates `delta Wh × 3600 / seconds`.
+
+Keep the existing historical statistics source if it is already configured for
+Energy. The new tariff sensors are an alternative source for the same heater;
+do not count them as additional consumption alongside the existing source.
+See [live test instructions](docs/test-convector-energy.md#verify-new-tariff-counters-and-recent-consumption).
+
 ## Standard thermostat: antifreeze and open-window dropdowns
 
 For legacy `iot.myeldom.com` convectors, **7.4.1.dev7 or newer** supports
@@ -189,6 +224,9 @@ Devices managed via the `Eldom` app (or the `iot.myeldom.com` website) — see t
   - `Off`
 - Set target temperature
 - Display current temperature
+- Display sensors
+  - Day energy consumption
+  - Night energy consumption
 
 ### Showcase
 
