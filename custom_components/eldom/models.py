@@ -12,3 +12,4 @@ class EldomData:
     coordinator: EldomCoordinator
     antifreeze_coordinators: dict = field(default_factory=dict)
 
+    settings_coordinators: dict = field(default_factory=dict)

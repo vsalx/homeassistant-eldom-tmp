@@ -22,6 +22,8 @@ PLATFORMS: list[Platform] = [
     Platform.BUTTON,
     Platform.CLIMATE,
     Platform.SENSOR,
+    Platform.SELECT,
+    Platform.TIME,
     Platform.SWITCH,
     Platform.WATER_HEATER,
 ]

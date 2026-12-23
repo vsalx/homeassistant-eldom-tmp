@@ -5,7 +5,7 @@ from pathlib import Path
 from homeassistant.components.http import StaticPathConfig
 
 CARD_PATH = "/eldom-static/eldom-thermostat-card.js"
-CARD_URL = f"{CARD_PATH}?v=7.4.1.dev4"
+CARD_URL = f"{CARD_PATH}?v=7.4.1.dev6"
 REGISTERED = "eldom_frontend_registered"
 
 

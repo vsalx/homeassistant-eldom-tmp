@@ -14,6 +14,8 @@ from homeassistant.components.climate import HVACMode
 
 ELDOM_OPERATION_MODES = {0: HVACMode.OFF, 1: HVACMode.HEAT}
 IOT_ELDOM_OPERATION_MODES = {"0": HVACMode.OFF, "16": HVACMode.HEAT}
+IOT_ELDOM_STATUS_MODES = {"0": HVACMode.OFF, "1": HVACMode.OFF,
+                          "16": HVACMode.HEAT, "18": HVACMode.HEAT, "20": HVACMode.HEAT}
 
 MAX_TEMP = 35
 MIN_TEMP = 5
@@ -152,6 +154,18 @@ class EldomConvectorHeater:
 class IoTEldomConvectorHeater:
     """An IoT Eldom convector heater representation object."""
 
+    async def async_get_setting(self, setting):
+        return await self._iot_eldom_client.convector_heater.settings.get(
+            self._convector_heater_device, setting)
+
+    async def async_set_setting(self, setting, value):
+        await self._iot_eldom_client.convector_heater.settings.set(
+            self._convector_heater_device, setting, value)
+
+    async def async_delayed_start(self, value):
+        return await self._iot_eldom_client.convector_heater.settings.delayed_start(
+            self._convector_heater_device, value)
+
     async def async_get_antifreeze_enabled(self):
         """Read the native antifreeze protection setting."""
         return await self._iot_eldom_client.convector_heater.antifreeze.get_enabled(
@@ -229,7 +243,7 @@ class IoTEldomConvectorHeater:
     @property
     def current_operation(self) -> HVACMode:
         """Return current operation, i.e., Off or On."""
-        return IOT_ELDOM_OPERATION_MODES.get(
+        return IOT_ELDOM_STATUS_MODES.get(
             self._convector_heater_details.Operation, "Unknown"
         )
 
@@ -258,10 +272,9 @@ class IoTEldomConvectorHeater:
 
     async def set_temperature(self, temperature: float) -> None:
         """Set the temperature of the heater."""
-        self._convector_heater_details.TSet = str(int(temperature) * 10)
-
         await self._iot_eldom_client.convector_heater.set_convector_heater_temperature(
             self._convector_heater_device, int(temperature)
         )
+        self._convector_heater_details.TSet = str(int(temperature) * 10)
 
 

@@ -311,3 +311,29 @@ The toggle shows the device-reported switch state, disables itself when that
 state is unknown/unavailable, and displays rejected actions. HA API-stub and
 JavaScript control-logic checks cover independence and state handling. Full
 visual validation against the actual HA thermostat frontend remains pending.
+
+## Additional native controls: live checks
+
+After updating to 7.4.1.dev6 and restarting HA:
+
+1. Open the IoT convector's device page. Find Open Window Mode, Child Lock,
+   Sleep Mode and Delayed Start. These apply to legacy IoT convectors only.
+2. Select each window mode, then confirm it in the official app. Change it in
+   the app and confirm HA follows within 30 seconds. Verify antifreeze and
+   heating mode stay independent.
+3. Enable Child Lock, change target temperature in HA, and confirm the lock
+   and existing device parameters remain set. Toggle the lock in the app and
+   confirm HA follows.
+4. With heating on, toggle Sleep Mode and verify the app and HA agree, and
+   climate continues to display Heat. Firmware may reject sleep in a
+   programmed mode; HA must report an error rather than assume success.
+5. Set Delayed Start to a few minutes ahead using the heater's own clock.
+   Verify the app's scheduled time, HA time state and climate Off state.
+   Call `climate.turn_off` to cancel and confirm the time becomes unknown
+   within 30 seconds. Also check scheduling across midnight.
+6. Configure the bundled card with `window_entity` as shown in the README.
+   Confirm Off/On/Smart changes only the select; unavailable entities disable
+   their control. Check this with heating both on and off.
+
+Do not confuse Open Window Mode (configured policy) with the heater's active
+open-window status indication. No weekly schedules are created or changed.

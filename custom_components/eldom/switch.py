@@ -24,6 +24,8 @@ from .convector_antifreeze import (
     get_antifreeze_coordinator,
 )
 
+from .convector_settings import SettingEntity, settings_coordinator
+
 SWITCH_NAME = "Powerful"
 
 
@@ -66,6 +68,10 @@ async def async_setup_entry(
     ).values():
         coordinator = get_antifreeze_coordinator(hass, config_entry, eldom_data, heater)
         async_add_entities([IoTConvectorAntifreezeSwitch(coordinator, heater)])
+        for setting, name, icon in (("child_lock", "Child Lock", "mdi:lock"), ("sleep", "Sleep Mode", "mdi:power-sleep")):
+            async_add_entities([NativeSettingSwitch(
+                settings_coordinator(hass, config_entry, eldom_data, heater, setting),
+                heater, name, icon)])
 
 
 class EldomBoilerPowerfulModeSwitch(SwitchEntity, CoordinatorEntity):
@@ -130,3 +136,15 @@ class EldomBoilerPowerfulModeSwitch(SwitchEntity, CoordinatorEntity):
 
         self.async_write_ha_state()
 
+
+
+class NativeSettingSwitch(SettingEntity, SwitchEntity):
+    @property
+    def is_on(self):
+        return self.coordinator.data
+
+    async def async_turn_on(self, **kwargs):
+        await self.coordinator.set_value(True)
+
+    async def async_turn_off(self, **kwargs):
+        await self.coordinator.set_value(False)

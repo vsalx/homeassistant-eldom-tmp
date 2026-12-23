@@ -218,3 +218,40 @@ If you find the default card boring, you can try out this custom one.
 For additional questions, you can head over to our [Discord channel](https://discord.gg/4sRmgb9Vph).
 
 
+
+## Native convector controls (7.4.1.dev6)
+
+Legacy **IoT Eldom** convectors now expose an **Open Window Mode** select
+(`off`, `on`, `smart`), **Child Lock** and **Sleep Mode** switches, and a
+**Delayed Start** time entity. Settings are polled every 30 seconds, including
+changes made in the official app. Unsupported settings become unavailable
+independently of heating and energy entities.
+
+Setting Delayed Start schedules the next occurrence of that clock time using
+the heater's clock (today or tomorrow, as in the app). It is not a duration.
+Its state is unknown when no delayed start is active. Cancel it with the
+climate entity's **Turn off** action, as the official app does. Scheduling is
+immediate when the time is submitted. The weekly programmer is unchanged.
+
+To show window detection and antifreeze independently inside one thermostat,
+use the bundled card and substitute your actual entity IDs:
+
+```yaml
+type: custom:eldom-thermostat-card
+entity: climate.your_convector
+antifreeze_entity: switch.your_antifreeze_protection
+window_entity: select.your_open_window_mode
+```
+
+The card is loaded automatically. Refresh the browser after updating and
+restarting HA. The standard thermostat has one preset selector, already used
+for antifreeze; a second independent preset selector cannot be added through
+the climate API. The bundled card adds the window dropdown beneath it. For
+stock cards, put the standard thermostat and an Entities card containing the
+window select in a vertical stack. Child Lock, Sleep Mode and Delayed Start
+are available on the device page and in Entities cards or automations.
+
+Temperature changes now preserve existing parameters, including child lock,
+instead of sending default values. Sleep and delayed start status also map
+to the correct heating/off state. These controls have automated protocol and
+HA adapter tests; live device validation is still required.

@@ -109,3 +109,37 @@ test("Config rejects the wrong entity domains", async () => {
   assert.throws(() => card.setConfig({entity:"switch.test",antifreeze_entity:"switch.freeze"}));
   assert.throws(() => card.setConfig({entity:"climate.test",antifreeze_entity:"climate.test"}));
 });
+
+test("Window dropdown is independent and follows HA readback", async () => {
+  const {card, hass, calls} = await setup();
+  card.setConfig({entity: "climate.test", antifreeze_entity: "switch.freeze", window_entity: "select.window"});
+  for (const state of ["off", "on", "smart"]) {
+    hass.states["select.window"] = {state};
+    card.hass = hass;
+    assert.equal(card._windowSelect.value, state);
+    assert.equal(card._windowSelect.disabled, false);
+    await card._setWindowMode("smart");
+    assert.equal(calls.at(-1)[0], "select");
+    assert.equal(calls.at(-1)[1], "select_option");
+    assert.equal(calls.at(-1)[2].option, "smart");
+    assert.equal(card._windowSelect.value, state);
+  }
+  hass.states["select.window"].state = "unavailable";
+  card.hass = hass;
+  assert.equal(card._windowSelect.disabled, true);
+  const count = calls.length;
+  await card._setWindowMode("on");
+  assert.equal(calls.length, count);
+});
+
+test("Window failures restore state and allow retry", async () => {
+  const {card, hass} = await setup();
+  card.setConfig({entity: "climate.test", antifreeze_entity: "switch.freeze", window_entity: "select.window"});
+  hass.states["select.window"] = {state: "off"};
+  hass.callService = async () => {throw Error("Rejected");};
+  card.hass = hass;
+  await card._setWindowMode("smart");
+  assert.equal(card._windowSelect.value, "off");
+  assert.equal(card._windowSelect.disabled, false);
+  assert.match(card._error, /Rejected/);
+});

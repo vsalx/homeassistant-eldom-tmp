@@ -1,4 +1,4 @@
-/* Built-in HA thermostat plus a separate native antifreeze switch. */
+/* Built-in HA thermostat with independent native convector controls. */
 class EldomThermostatCard extends HTMLElement {
   constructor() {
     super();
@@ -28,6 +28,7 @@ class EldomThermostatCard extends HTMLElement {
         .thumb { display: block; width: 22px; height: 22px; border-radius: 50%;
           background: white; transition: transform .15s ease; }
         button[aria-checked="true"] .thumb { transform: translateX(20px); }
+        select { font: inherit; color: var(--primary-text-color); background: var(--card-background-color); padding: 8px; border: 1px solid var(--divider-color); border-radius: 6px; }
         .error { color: var(--error-color, #db4437); padding: 0 16px 16px; }
         [hidden] { display: none !important; }
         @media (prefers-reduced-motion: reduce) { .thumb { transition: none; } }
@@ -41,10 +42,20 @@ class EldomThermostatCard extends HTMLElement {
             <span class="thumb"></span>
           </button>
         </div>
+        <div class="row window-row" hidden>
+          <ha-icon icon="mdi:window-open"></ha-icon>
+          <span class="label window-label">Open window mode</span>
+          <select aria-label="Open window mode" disabled>
+            <option value="off">Off</option><option value="on">On</option><option value="smart">Smart</option>
+          </select>
+        </div>
         <div class="error" role="alert" hidden></div>
       </ha-card>`;
     this._button = this.shadowRoot.querySelector("button");
     this._button.addEventListener("click", () => this._toggleAntifreeze());
+    this._windowSelect = this.shadowRoot.querySelector("select");
+    this._windowSelect.addEventListener("change", event => this._setWindowMode(event.target.value));
+    this._windowPending = false;
     this._generation = 0;
     this._pending = false;
   }
@@ -55,6 +66,9 @@ class EldomThermostatCard extends HTMLElement {
     }
     if (!config.antifreeze_entity?.startsWith("switch.")) {
       throw new Error("antifreeze_entity must be your antifreeze switch entity ID");
+    }
+    if (config.window_entity && !config.window_entity.startsWith("select.")) {
+      throw new Error("window_entity must be your open window select entity ID");
     }
     this._config = { ...config };
     this._error = "";
@@ -102,6 +116,15 @@ class EldomThermostatCard extends HTMLElement {
     this._button.disabled = !known || this._pending;
     this.shadowRoot.querySelector(".state").textContent = this._pending
       ? "Updating…" : known ? (state === "on" ? "On" : "Off") : "Unavailable";
+    this.shadowRoot.querySelector(".window-row").hidden = !this._config.window_entity;
+    const windowState = this._hass?.states[this._config.window_entity]?.state;
+    const windowKnown = ["off", "on", "smart"].includes(windowState);
+    this._windowSelect.value = windowKnown ? windowState : "";
+    this._windowSelect.disabled = !windowKnown || this._windowPending;
+    this._windowSelect.setAttribute("aria-busy", String(this._windowPending));
+    const windowLabel = this._config.window_name || "Open window mode";
+    this.shadowRoot.querySelector(".window-label").textContent = windowLabel;
+    this._windowSelect.setAttribute("aria-label", windowLabel);
     const error = this.shadowRoot.querySelector(".error");
     error.textContent = this._error || "";
     error.hidden = !this._error;
@@ -126,9 +149,28 @@ class EldomThermostatCard extends HTMLElement {
     }
   }
 
+  async _setWindowMode(option) {
+    const state = this._hass?.states[this._config.window_entity]?.state;
+    if (this._windowPending || !["off", "on", "smart"].includes(state) ||
+        !["off", "on", "smart"].includes(option)) return;
+    this._windowPending = true;
+    this._error = "";
+    this._renderState();
+    try {
+      await this._hass.callService("select", "select_option", {
+        entity_id: this._config.window_entity, option,
+      });
+    } catch (error) {
+      this._error = `Unable to change window mode: ${error.message || error}`;
+    } finally {
+      this._windowPending = false;
+      this._renderState();
+    }
+  }
+
   getCardSize() {
     const size = this._thermostat?.getCardSize?.();
-    return typeof size === "number" ? size + 1 : 8;
+    return typeof size === "number" ? size + 1 + (this._config?.window_entity ? 1 : 0) : 8;
   }
 }
 
