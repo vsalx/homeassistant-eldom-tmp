@@ -13,7 +13,7 @@ Python package download services is required.
 
 If HACS already tracks `vsalx/homeassistant-eldom-tmp`, open that entry, select
 **Update information**, then **Redownload** the latest `main`, and restart Home
-Assistant. The integration version should be **7.4.1.dev5**. The matching
+Assistant. The integration version should be **7.5.0.dev1**. The matching
 `pyeldom-tmp` dependency installs automatically.
 
 ## Install using the TrueNAS shell
@@ -44,7 +44,7 @@ if len(prefixes) != 1:
     raise RuntimeError('Unexpected archive layout; no files changed')
 prefix = prefixes.pop()
 manifest = json.loads(archive.read(prefix + 'manifest.json'))
-if manifest['domain'] != 'eldom' or manifest['version'] != '7.4.1.dev5':
+if manifest['domain'] != 'eldom' or manifest['version'] != '7.5.0.dev1':
     raise RuntimeError('Unexpected test version; no files changed')
 with TemporaryDirectory(prefix='eldom-test-', dir='/config') as temporary:
     staged = Path(temporary) / 'eldom'
@@ -303,7 +303,7 @@ thermostat:
 
 If HA reports that the custom element does not exist after refreshing, check
 Settings > System > Logs for optional card registration errors. The served
-resource is `/eldom-static/eldom-thermostat-card.js?v=7.4.1.dev4`; it can also
+resource is `/eldom-static/eldom-thermostat-card.js?v=7.4.1.dev6`; it can also
 be added under dashboard Resources as a JavaScript module when configuring
 resources manually. The resource uses the integration's existing assets only.
 
@@ -331,7 +331,15 @@ After updating to 7.4.1.dev6 and restarting HA:
    Verify the app's scheduled time, HA time state and climate Off state.
    Call `climate.turn_off` to cancel and confirm the time becomes unknown
    within 30 seconds. Also check scheduling across midnight.
-6. Configure the bundled card with `window_entity` as shown in the README.
+6. If using the optional bundled custom card, configure it with `window_entity`:
+
+   ```yaml
+   type: custom:eldom-thermostat-card
+   entity: climate.your_convector
+   antifreeze_entity: switch.your_antifreeze_protection
+   window_entity: select.your_open_window_mode
+   ```
+
    Confirm Off/On/Smart changes only the select; unavailable entities disable
    their control. Check this with heating both on and off.
 
